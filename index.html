@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор команд</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            width: 100%;
+        }
+        .left-panel {
+            flex: 1;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .right-panel {
+            flex: 0 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .input-group input[type="text"] {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .docs-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            width: 100%;
+        }
+        .docs-textarea-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .docs-textarea-wrapper textarea {
+            width: 100%;
+            resize: vertical;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: monospace;
+            box-sizing: border-box;
+        }
+        .count-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .count-field {
+            width: 50px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #e9ecef;
+            text-align: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .info-text {
+            color: #555;
+            font-style: italic;
+            margin: 15px 0;
+            padding: 10px;
+            background-color: #eef;
+            border-left: 4px solid #007bff;
+        }
+        .warning-text {
+            color: #d9534f;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        #regionWarningMsg {
+            margin-top: 10px;
+            display: none;
+        }
+        #docsWarningMsg {
+            margin-bottom: 10px;
+            display: none;
+        }
+        .summary-text {
+            color: #0275d8;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .output-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .output-row input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+            background-color: #f8f9fa;
+        }
+        .copy-btn {
+            padding: 8px 12px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .copy-btn:hover {
+            background-color: #218838;
+        }
+        .copy-btn.copied {
+            background-color: #17a2b8;
+        }
+        table {
+            border-collapse: collapse;
+            width: auto;
+            margin-bottom: 15px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .col-region {
+            width: 4ch;
+            max-width: 4ch;
+        }
+        .col-code {
+            width: 30ch;
+            max-width: 30ch;
+            text-align: right;
+            padding-right: 12px;
+        }
+        td input {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            font-family: monospace;
+            box-sizing: border-box;
+        }
+        td input:focus {
+            border: 1px solid #007bff;
+            background: #fff;
+            outline: none;
+        }
+        .add-row-btn {
+            padding: 8px 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .add-row-btn:hover {
+            background-color: #0056b3;
+        }
+        .remove-btn {
+            color: red;
+            cursor: pointer;
+            font-weight: bold;
+            border: none;
+            background: none;
+            font-size: 18px;
+            line-height: 1;
+        }
+        .remove-btn:hover {
+            color: #a00;
+        }
+        /* Стили для истории документов */
+        .docs-history-container {
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .history-item {
+            font-size: 12px;
+            color: #0056b3;
+            cursor: pointer;
+            padding: 6px 10px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background-color 0.2s;
+        }
+        .history-item:hover {
+            background-color: #e2e6ea;
+            border-color: #adb5bd;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="left-panel">
+        <div class="input-group">
+            <label for="regionInput">Регион:</label>
+            <input type="text" id="regionInput" size="4" maxlength="4" placeholder="0000" list="regionHistoryList">
+            <datalist id="regionHistoryList"></datalist>
+            <div id="regionWarningMsg" class="warning-text">Такого региона нет в таблице, пожалуйста, проверьте данные.</div>
+        </div>
+
+        <div class="input-group docs-wrapper">
+            <div class="docs-textarea-wrapper">
+                <label for="docsInput">Документы:</label>
+                <textarea id="docsInput" rows="5" placeholder="123, 456, 789..."></textarea>
+                <div id="docsHistoryContainer" class="docs-history-container"></div>
+            </div>
+            <div class="count-wrapper">
+                <label>Кол-во:</label>
+                <input type="text" id="countOutput" class="count-field" readonly value="0">
+            </div>
+        </div>
+
+        <div class="info-text">
+            Для получения списка документов запустите скрипт 
+            <br><code>select...</code>
+        </div>
+
+        <div id="docsWarningMsg" class="warning-text">
+            Предупреждение: лимит превышен (максимум 10 номеров документов на команду).
+        </div>
+        
+        <div id="summaryMsg" class="summary-text">
+            Всего будет команд: 0
+        </div>
+
+        <div id="outputContainer">
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <table id="mappingTable">
+            <thead>
+                <tr>
+                    <th class="col-region">регион</th>
+                    <th class="col-code">код</th>
+                    <th style="width: 30px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+        <button class="add-row-btn" onclick="addTableRow()">+ Добавить строку</button>
+    </div>
+</div>
+
+<script>
+    // --- Утилиты для безопасной работы с localStorage ---
+    function safeGetStorage(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function safeSetStorage(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        } catch (e) {
+            console.warn('Не удалось сохранить данные в localStorage', e);
+        }
+    }
+
+    // --- Работа с историей вводов (максимум 7 записей) ---
+    function addToHistory(field, value) {
+        value = value.trim();
+        if (!value) return;
+        
+        let history = [];
+        try {
+            const stored = safeGetStorage(`history_${field}`);
+            history = stored ? JSON.parse(stored) : [];
+        } catch (e) {
+            history = [];
+        }
+        
+        // Удаляем дубликат, если он уже есть, чтобы переместить его в начало
+        history = history.filter(item => item !== value);
+        history.unshift(value);
+        history = history.slice(0, 7); // Оставляем только последние 7
+        
+        safeSetStorage(`history_${field}`, JSON.stringify(history));
+        renderHistory(field);
+    }
+
+    function renderHistory(field) {
+        let history = [];
+        try {
+            const stored = safeGetStorage(`history_${field}`);
+            history = stored ? JSON.parse(stored) : [];
+        } catch (e) {
+            history = [];
+        }
+        
+        if (field === 'region') {
+            const datalist = document.getElementById('regionHistoryList');
+            datalist.innerHTML = '';
+            history.forEach(val => {
+                const option = document.createElement('option');
+                option.value = val;
+                datalist.appendChild(option);
+            });
+        } else if (field === 'docs') {
+            const container = document.getElementById('docsHistoryContainer');
+            container.innerHTML = '';
+            history.forEach(val => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.textContent = val.length > 60 ? val.substring(0, 60) + '...' : val;
+                div.title = val;
+                div.onclick = () => {
+                    document.getElementById('docsInput').value = val;
+                    updateOutput();
+                    addToHistory('docs', val); // Поднимаем выбранный элемент в топ истории
+                };
+                container.appendChild(div);
+            });
+        }
+    }
+
+    // --- Работа с таблицей маппинга ---
+    function saveTableData() {
+        const tbody = document.querySelector('#mappingTable tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        const data = rows.map(row => ({
+            region: row.querySelector('.region-cell').value.trim(),
+            code: row.querySelector('.code-cell').value.trim()
+        }));
+        safeSetStorage('mappingTableData', JSON.stringify(data));
+    }
+
+    function loadTableData() {
+        const savedData = safeGetStorage('mappingTableData');
+        if (savedData) {
+            try {
+                const data = JSON.parse(savedData);
+                if (Array.isArray(data) && data.length > 0) {
+                    data.forEach(item => addTableRow(item.region, item.code));
+                    return true;
+                }
+            } catch (e) {
+                console.error("Ошибка загрузки данных таблицы", e);
+            }
+        }
+        return false;
+    }
+
+    function sortTable() {
+        const tbody = document.querySelector('#mappingTable tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        
+        rows.sort((a, b) => {
+            const valA = a.querySelector('.region-cell').value.trim();
+            const valB = b.querySelector('.region-cell').value.trim();
+            return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
+        });
+        
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    function addTableRow(regionVal = '', codeVal = '') {
+        const tbody = document.querySelector('#mappingTable tbody');
+        const tr = document.createElement('tr');
+        
+        const tdRegion = document.createElement('td');
+        const inputRegion = document.createElement('input');
+        inputRegion.type = 'text';
+        inputRegion.className = 'region-cell';
+        inputRegion.value = regionVal;
+        inputRegion.maxLength = 4;
+        inputRegion.addEventListener('input', () => { updateOutput(); saveTableData(); });
+        inputRegion.addEventListener('blur', () => { sortTable(); saveTableData(); });
+        tdRegion.appendChild(inputRegion);
+
+        const tdCode = document.createElement('td');
+        const inputCode = document.createElement('input');
+        inputCode.type = 'text';
+        inputCode.className = 'code-cell';
+        inputCode.value = codeVal;
+        inputCode.addEventListener('input', () => { updateOutput(); saveTableData(); });
+        tdCode.appendChild(inputCode);
+
+        const tdRemove = document.createElement('td');
+        tdRemove.style.textAlign = 'center';
+        const btnRemove = document.createElement('button');
+        btnRemove.className = 'remove-btn';
+        btnRemove.textContent = '×';
+        btnRemove.title = 'Удалить строку';
+        btnRemove.onclick = function() { removeRow(this); };
+        tdRemove.appendChild(btnRemove);
+
+        tr.appendChild(tdRegion);
+        tr.appendChild(tdCode);
+        tr.appendChild(tdRemove);
+        
+        tbody.appendChild(tr);
+        sortTable();
+        saveTableData();
+    }
+
+    function removeRow(btn) {
+        const row = btn.parentNode.parentNode;
+        row.parentNode.removeChild(row);
+        sortTable();
+        updateOutput();
+        saveTableData();
+    }
+
+    // --- Основная логика генерации ---
+    document.getElementById('regionInput').addEventListener('input', updateOutput);
+    document.getElementById('docsInput').addEventListener('input', updateOutput);
+    
+    // Сохранение в историю при потере фокуса
+    document.getElementById('regionInput').addEventListener('blur', function() {
+        addToHistory('region', this.value);
+    });
+    document.getElementById('docsInput').addEventListener('blur', function() {
+        addToHistory('docs', this.value);
+    });
+
+    function updateOutput() {
+        const region = document.getElementById('regionInput').value.trim();
+        const docsText = document.getElementById('docsInput').value;
+        const regionWarningMsg = document.getElementById('regionWarningMsg');
+        
+        let code = 'КОД_НЕ_НАЙДЕН';
+        let regionFound = false;
+        
+        if (region !== '') {
+            const regionCells = document.querySelectorAll('.region-cell');
+            for (let i = 0; i < regionCells.length; i++) {
+                if (regionCells[i].value.trim() === region) {
+                    code = regionCells[i].parentNode.nextElementSibling.querySelector('.code-cell').value.trim();
+                    regionFound = true;
+                    break;
+                }
+            }
+        }
+
+        if (region !== '' && !regionFound) {
+            regionWarningMsg.style.display = 'block';
+        } else {
+            regionWarningMsg.style.display = 'none';
+        }
+
+        const docsArray = docsText.split(',')
+            .map(s => s.trim())
+            .filter(s => s !== '');
+        
+        document.getElementById('countOutput').value = docsArray.length;
+
+        const outputContainer = document.getElementById('outputContainer');
+        outputContainer.innerHTML = '';
+
+        const docsWarningMsg = document.getElementById('docsWarningMsg');
+        const summaryMsg = document.getElementById('summaryMsg');
+
+        if (docsArray.length === 0) {
+            docsWarningMsg.style.display = 'none';
+            summaryMsg.style.display = 'none';
+            return;
+        }
+
+        const chunkSize = 10;
+        const chunks = [];
+        for (let i = 0; i < docsArray.length; i += chunkSize) {
+            chunks.push(docsArray.slice(i, i + chunkSize));
+        }
+
+        if (chunks.length > 1) {
+            docsWarningMsg.style.display = 'block';
+        } else {
+            docsWarningMsg.style.display = 'none';
+        }
+        
+        summaryMsg.textContent = `Всего будет команд: ${chunks.length}`;
+        summaryMsg.style.display = 'block';
+
+        chunks.forEach((chunk) => {
+            const docsStr = chunk.join(',');
+            const command = `-u svc -d "[${docsStr}]" -H "Content-type:application/json" -X POST https://${region}.is.ru/man/api/resend -H "cookie:PHP=${code}"`;
+
+            const row = document.createElement('div');
+            row.className = 'output-row';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = command;
+            input.readOnly = true;
+
+            const btn = document.createElement('button');
+            btn.className = 'copy-btn';
+            btn.textContent = 'Копировать';
+            btn.onclick = function() {
+                navigator.clipboard.writeText(command).then(() => {
+                    btn.textContent = 'Скопировано!';
+                    btn.classList.add('copied');
+                    setTimeout(() => {
+                        btn.textContent = 'Копировать';
+                        btn.classList.remove('copied');
+                    }, 1500);
+                }).catch(() => {
+                    input.select();
+                    document.execCommand('copy');
+                    btn.textContent = 'Скопировано!';
+                    setTimeout(() => btn.textContent = 'Копировать', 1500);
+                });
+            };
+
+            row.appendChild(input);
+            row.appendChild(btn);
+            outputContainer.appendChild(row);
+        });
+    }
+
+    // --- Инициализация при загрузке ---
+    window.onload = function() {
+        const loaded = loadTableData();
+        if (!loaded) {
+            // Значения по умолчанию, если история пуста
+            addTableRow('77', 'abcdef1234567890abcdef12345678');
+            addTableRow('78', 'zyxwvu0987654321zyxwvu09876543');
+        }
+        renderHistory('region');
+        renderHistory('docs');
+        updateOutput();
+    };
+</script>
+
+</body>
+</html>
